@@ -1,0 +1,31 @@
+name: Compilar VST3
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Compilar (Release)
+        run: cmake --build build --config Release --parallel
+
+      - name: Preparar paquete
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Get-ChildItem -Path build -Recurse -Filter *.vst3 -Directory | ForEach-Object { Copy-Item $_.FullName -Destination dist -Recurse }
+          Get-ChildItem dist
+
+      - name: Subir VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: AfinadorVoces-VST3-Windows
+          path: dist
